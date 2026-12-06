@@ -1,7 +1,7 @@
 interface:
   display_name: "页面配图"
-  short_description: "页面照片用本机 FLUX.2 klein 生成并过三道闸门；封面、分享卡、OG 图用 Canvas/SVG 代码画并人工看图"
-  default_prompt: "Use $page-imagery to fill the page's image slots with locally generated photos, or to draw a cover, share card or OG image in code, and run its review steps."
+  short_description: "封面、分享卡、OG 图用 Canvas/SVG 代码画并人工看图；落地页照片用本机 FLUX.2 klein 生成并过三道闸门（不画架构图、流程图、数据图表）"
+  default_prompt: "Use $page-imagery to draw a cover, share card or OG image in code, or to fill a landing page's image slots with locally generated photos, and run its review steps."
 
 policy:
   allow_implicit_invocation: true

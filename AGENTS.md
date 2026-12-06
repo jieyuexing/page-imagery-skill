@@ -28,8 +28,8 @@ Photo route:
 Code route (covers, share cards, OG images; see the "代码画" section of `SKILL.md`):
 
 1. One HTML file, plain JS, no external resources, system fonts, fixed-seed random numbers, title line breaks written in code. Start from `skills/page-imagery/examples/code-cover.html`.
-2. Render and check: `python3 -B <skill-dir>/scripts/render_code.py <file.html> <width> <height> <out.png> [--square <square.png>]` (exit 0 pass, 1 wrong size or two renders differ, 2 tool or input error). `PAGE_IMAGERY_CHROME` overrides the browser path.
-3. Look at the image, the square crop and a 900 px thumbnail yourself: line breaks, typos, pseudo-text, relevance to the topic, readability. Draw 2–3 directions, at most 3 revision rounds each, then let the user pick.
+2. Render and check: `python3 -B <skill-dir>/scripts/render_code.py <file.html> <width> <height> <out.png> [--square <square.png>]` (exit 0 pass, 1 wrong size or two renders differ, 2 tool or input error). Use `--square` only for sizes that also need a 1:1 crop (the WeChat cover). Nothing is written on failure. `PAGE_IMAGERY_CHROME` overrides the browser path.
+3. Never list code-drawn images in `slots.json` or run `fill.sh` / `check.py` on them. Look at the image, a 900 px JPEG preview and (if made) the square crop with an image-reading tool or a vision-capable subagent: line breaks, typos, pseudo-text, relevance to the topic, readability. Draw 2–3 directions, at most 3 revision rounds each, then let the user pick.
 
 ## Hard rules
 

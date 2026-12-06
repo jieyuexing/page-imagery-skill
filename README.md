@@ -11,12 +11,12 @@
 
 ## Before you install
 
-- **Code route:** needs only Chrome or Chromium and python3 (standard library); it downloads nothing. Tested on macOS only. The rest of this list is about the photo route.
-- **Apple Silicon macOS only.** On any other machine the scripts stop and say so; they never fall back to an online image service.
-- **About 8 GB on first setup:** weights 4.3 GB, Python runtime 1.1 GB, uv cache about 2.6 GB (removable afterwards with `uv cache clean`). Nothing downloads until you run `setup.sh` yourself; the skill tells the agent to ask you first.
-- **Weights:** [FLUX.2 klein 4B, 4-bit MLX build](https://huggingface.co/mlx-community/FLUX.2-Klein-4B-4bit) (Apache-2.0). `setup.sh` pins the repository revision and checks the SHA-256 of every weight file against [`reference/weights.json`](skills/page-imagery/reference/weights.json); it also pins `mflux==0.24.0`. Python transitive dependencies are not locked.
-- **Needs:** [uv](https://docs.astral.sh/uv/) for the runtime, and Xcode Command Line Tools (`swiftc`) for the first OCR run.
-- **Language:** `SKILL.md` and the script messages are written in Chinese; prompts for the image model are in English.
+- **Code route:** needs only Chrome or Chromium and python3 (standard library); it downloads nothing. Tested on macOS only.
+- **Photo route: Apple Silicon macOS only.** On any other machine the scripts stop and say so; they never fall back to an online image service.
+- **Photo route, about 8 GB on first setup:** weights 4.3 GB, Python runtime 1.1 GB, uv cache about 2.6 GB (removable afterwards with `uv cache clean`). Nothing downloads until you run `setup.sh` yourself; the skill tells the agent to ask you first.
+- **Photo route weights:** [FLUX.2 klein 4B, 4-bit MLX build](https://huggingface.co/mlx-community/FLUX.2-Klein-4B-4bit) (Apache-2.0). `setup.sh` pins the repository revision and checks the SHA-256 of every weight file against [`reference/weights.json`](skills/page-imagery/reference/weights.json); it also pins `mflux==0.24.0`. Python transitive dependencies are not locked.
+- **Photo route needs:** [uv](https://docs.astral.sh/uv/) for the runtime, and Xcode Command Line Tools (`swiftc`) for the first OCR run.
+- **Language (both routes):** `SKILL.md` and the script messages are written in Chinese; prompts for the image model are in English.
 
 ## Three gates
 
@@ -63,13 +63,13 @@ Each image takes about 11–30 s on an M3 Max. Shop names, prices and logos go i
 python3 -B <skill-dir>/scripts/render_code.py cover.html 1800 766 cover.png --square cover-square.png
 ```
 
-The script renders the file twice with headless Chrome at device scale 1, compares the two images pixel by pixel and checks the size; `--square` also saves the centered square crop. Exit 0 = pass, 1 = wrong size or the two renders differ, 2 = tool or input error. Set `PAGE_IMAGERY_CHROME` to choose the browser binary; otherwise it looks in the default macOS locations and then on `PATH`.
+The script renders the file twice with headless Chrome at device scale 1 into a temporary folder, compares the two images pixel by pixel and checks the size. Only a passing render is written to the output path; `--square` then also saves the centered square crop. On failure no existing file is overwritten. Exit 0 = pass, 1 = wrong size or the two renders differ, 2 = tool or input error. Set `PAGE_IMAGERY_CHROME` to choose the browser binary; otherwise it looks in the default macOS locations and then on `PATH`.
 
 - **File rules:** one HTML file, plain JS, no external scripts, stylesheets, fonts or images; system fonts only; a fixed-seed random generator, with no `Math.random`, `Date`, animations or timers. Title line breaks are written in code, not left to automatic wrapping.
-- **Size presets:** WeChat article cover 1800×766 (2.35:1) with the title and subject inside the central 766×766 square; OG image 1200×630; X card 1200×675.
+- **Size presets:** WeChat article cover 1800×766 (2.35:1) with the title and subject inside the central 766×766 square, because publishing on WeChat also asks for a separate 1:1 cover crop (use `--square` for this one only); OG image 1200×630; X card 1200×675. The OG and X sizes are common reference sizes; only 1800×766 has been tested here.
 - **Example:** [`examples/code-cover.html`](skills/page-imagery/examples/code-cover.html).
 
-A passing script only proves the image is stable, not that it is right. In one test of 3 cover directions, the agent's own review passed all three, yet a later look at the images found two problems in one of them: a title line break that split a phrase, and a main graphic that looked like a growth chart, unrelated to the topic. So the agent draws 2–3 directions, revises each at most 3 rounds, and you pick. Identical renders hold for the same machine and Chrome version; fonts and anti-aliasing may differ elsewhere.
+A passing script only proves the image is stable, not that it is right. In one test of 3 cover directions, the agent's own review passed all three, yet a human look at the images found two problems in one of them: a title line break that split a phrase, and a main graphic that looked like a growth chart, unrelated to the topic. So the agent draws 2–3 directions, revises each at most 3 rounds, and you pick. Two identical renders also miss coarse `Date` values, late timers, JS errors that leave a blank page, and external resources. Identical renders hold for the same machine and Chrome version; on another machine or after a Chrome update, fonts and anti-aliasing may differ.
 
 ## Limits
 

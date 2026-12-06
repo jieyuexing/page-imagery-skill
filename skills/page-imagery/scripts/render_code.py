@@ -1,6 +1,7 @@
 """代码画渲染：python3 -B render_code.py <画面.html> <宽> <高> <输出.png> [--square <方形图.png>]
 用无头 Chrome 按 宽×高、缩放 1 截图两次，解码后逐像素比较；尺寸不对或两次不一致即不合格。
---square 另存中央正方形（边长取宽高中较小者），用来核对 1:1 安全区。
+--square 另存中央正方形（边长取宽高中较小者），只在需要另裁 1:1 的用途（如公众号封面）用来核对安全区。
+两次都先渲到临时目录，核验合格才写入输出文件；不合格或出错时不动已有文件。
 Chrome 路径：设了 PAGE_IMAGERY_CHROME 就只用它；否则找 macOS 默认安装位置，再找 PATH 里的 Chrome/Chromium。
 退出码：0 合格，1 尺寸不对或两次渲染不一致，2 工具或输入错误。只用标准库，可用系统 python3 运行。"""
 import argparse
@@ -26,14 +27,18 @@ def error(message):
     sys.exit(2)
 
 
+def executable(path):
+    return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
 def find_chrome():
     configured = os.environ.get("PAGE_IMAGERY_CHROME")
     if configured:
-        if not os.access(configured, os.X_OK):
+        if not executable(configured):
             error(f"PAGE_IMAGERY_CHROME 指向的文件不存在或不可执行：{configured}")
         return configured
     for path in MAC_CHROMES:
-        if os.access(path, os.X_OK):
+        if executable(path):
             return path
     for name in PATH_CHROMES:
         found = shutil.which(name)
@@ -51,6 +56,8 @@ def render(chrome, html, width, height, target, workdir):
         done = subprocess.run(command, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
         error(f"Chrome 渲染超过 120 秒未结束：{html}")
+    except OSError as failure:
+        error(f"无法启动 Chrome（{chrome}）：{failure}")
     if done.returncode != 0 or not target.is_file():
         error(f"Chrome 渲染失败（退出码 {done.returncode}）：\n{done.stderr.strip()}")
 
@@ -102,19 +109,27 @@ def read_png(path):
     return width, height, bpp, rows
 
 
+def encode_png(width, height, bpp, rows):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2 if bpp == 3 else 6, 0, 0, 0)
+    pixels = zlib.compress(b"".join(b"\x00" + bytes(row) for row in rows), 9)
+    return PNG_SIGNATURE + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+def publish(data, target):
+    """先写到目标同目录的临时名，再原子改名，避免留下半截文件。"""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.parent / f".{target.name}.{os.getpid()}.tmp"
+    temporary.write_bytes(data)
+    os.replace(temporary, target)
+
+
 def png_size(path):
     data = path.read_bytes()[:24]
     if not data.startswith(PNG_SIGNATURE):
         error(f"不是 PNG 文件：{path}")
     return struct.unpack(">II", data[16:24])
-
-
-def write_png(path, width, height, bpp, rows):
-    def chunk(kind, body):
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-    header = struct.pack(">IIBBBBB", width, height, 8, 2 if bpp == 3 else 6, 0, 0, 0)
-    pixels = zlib.compress(b"".join(b"\x00" + bytes(row) for row in rows), 9)
-    path.write_bytes(PNG_SIGNATURE + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b""))
 
 
 def main():
@@ -131,45 +146,49 @@ def main():
     if args.width <= 0 or args.height <= 0:
         error("宽和高必须是正整数。")
     output = args.output.resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
+    square_target = args.square.resolve() if args.square else None
     chrome = find_chrome()
 
     with tempfile.TemporaryDirectory(prefix="page-imagery-render-") as workdir:
-        second = Path(workdir) / "second.png"
-        render(chrome, html, args.width, args.height, output, workdir)
+        first, second = Path(workdir) / "first.png", Path(workdir) / "second.png"
+        render(chrome, html, args.width, args.height, first, workdir)
         render(chrome, html, args.width, args.height, second, workdir)
-        size = png_size(output)
-        if output.read_bytes() == second.read_bytes():
+        image = first.read_bytes()
+        size = png_size(first)
+        if image == second.read_bytes():
             differing = 0
         else:
-            first_png, second_png = read_png(output), read_png(second)
+            first_png, second_png = read_png(first), read_png(second)
             if first_png[:3] != second_png[:3]:
                 differing = -1
             else:
                 bpp = first_png[2]
                 differing = sum(1 for a, b in zip(first_png[3], second_png[3]) if a != b
                                 for i in range(0, len(a), bpp) if a[i:i + bpp] != b[i:i + bpp])
+        size_ok = size == (args.width, args.height)
+        square = None
+        if square_target and size_ok and differing == 0:
+            width, height, bpp, rows = read_png(first)
+            side = min(width, height)
+            left, top = (width - side) // 2, (height - side) // 2
+            square = (side, encode_png(side, side, bpp, [row[left * bpp:(left + side) * bpp] for row in rows[top:top + side]]))
 
-    size_ok = size == (args.width, args.height)
-    print(f"{output}：{size[0]}×{size[1]}" + ("" if size_ok else f"，要求 {args.width}×{args.height}，尺寸不对"))
+    print(f"截图尺寸：{size[0]}×{size[1]}" + ("" if size_ok else f"，要求 {args.width}×{args.height}，尺寸不对"))
     if differing == 0:
         print("两次渲染逐像素一致。")
     elif differing < 0:
         print("两次渲染尺寸或像素格式不同，不一致。")
     else:
         print(f"两次渲染不一致：{differing} 个像素不同。检查 Math.random、Date、动画、定时器和异步加载。")
+    if not (size_ok and differing == 0):
+        print("不合格，未写入输出文件。")
+        sys.exit(1)
 
-    if args.square:
-        width, height, bpp, rows = read_png(output)
-        side = min(width, height)
-        left, top = (width - side) // 2, (height - side) // 2
-        square = [row[left * bpp:(left + side) * bpp] for row in rows[top:top + side]]
-        target = args.square.resolve()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        write_png(target, side, side, bpp, square)
-        print(f"中央正方形：{target}（{side}×{side}）")
-
-    sys.exit(0 if size_ok and differing == 0 else 1)
+    publish(image, output)
+    print(f"已写入：{output}")
+    if square:
+        publish(square[1], square_target)
+        print(f"中央正方形：{square_target}（{square[0]}×{square[0]}）")
 
 
 if __name__ == "__main__":
