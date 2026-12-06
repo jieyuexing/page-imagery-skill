@@ -28,7 +28,7 @@ In our tests the prompt rules mattered more than any gate. Adding "no legible te
 npx skills add jieyuexing/page-imagery-skill
 ```
 
-That uses the [`npx skills`](https://github.com/vercel-labs/skills) CLI. Or copy the whole `skills/page-imagery/` directory into the skill directory your agent reads:
+That uses the [`npx skills`](https://github.com/vercel-labs/skills) CLI (tested with 1.10.1): it only copies the skill files into the project's `.agents/skills/page-imagery/`, symlinks `.claude/skills/page-imagery/` to it, and writes `skills-lock.json`. It does not run `setup.sh` or download any weights. Or copy the whole `skills/page-imagery/` directory into the skill directory your agent reads:
 
 - Claude Code: `.claude/skills/page-imagery/` or `~/.claude/skills/page-imagery/`
 - Codex: `.agents/skills/page-imagery/` in the project (`agents/openai.yaml` carries the Codex display name)

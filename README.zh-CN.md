@@ -28,7 +28,7 @@
 npx skills add jieyuexing/page-imagery-skill
 ```
 
-这用的是 [`npx skills`](https://github.com/vercel-labs/skills) CLI。也可以把 `skills/page-imagery/` 整个目录复制到 Agent 读取的 skill 目录：
+这用的是 [`npx skills`](https://github.com/vercel-labs/skills) CLI（1.10.1 实测）：它只把 Skill 文件复制到项目的 `.agents/skills/page-imagery/`，给 `.claude/skills/page-imagery/` 建软链，并写一个 `skills-lock.json`；不会运行 `setup.sh`，也不下载权重。也可以把 `skills/page-imagery/` 整个目录复制到 Agent 读取的 skill 目录：
 
 - Claude Code：`.claude/skills/page-imagery/` 或 `~/.claude/skills/page-imagery/`
 - Codex：项目里的 `.agents/skills/page-imagery/`（`agents/openai.yaml` 提供 Codex 显示名）
