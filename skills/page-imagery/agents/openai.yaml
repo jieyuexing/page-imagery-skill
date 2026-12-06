@@ -1,0 +1,7 @@
+interface:
+  display_name: "页面配图"
+  short_description: "按页面图片位清单用本机 FLUX.2 klein 生成照片，过 OCR、多模态、人工三道闸门"
+  default_prompt: "Use $page-imagery to fill the page's image slots with locally generated photos and run the three review gates."
+
+policy:
+  allow_implicit_invocation: true
