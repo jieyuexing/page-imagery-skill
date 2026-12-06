@@ -1,6 +1,9 @@
 # page-imagery-skill
 
-**Local, text-safe photos for landing pages — an agent skill for Claude Code / Codex.** Mark image slots in your page, list prompts in `slots.json`, and the skill generates every photo on your own Mac with FLUX.2 klein, then runs each image through three gates (OCR, a vision-model check, and human review) so garbled text and fake logos do not ship.
+**Local, text-safe images for landing pages and articles — an agent skill for Claude Code / Codex.** Two routes:
+
+- **Photos:** mark image slots in your page, list prompts in `slots.json`, and the skill generates every photo on your own Mac with FLUX.2 klein, then runs each image through three gates (OCR, a vision-model check, and human review) so garbled text and fake logos do not ship.
+- **Code-drawn images:** covers, share cards, OG images and header images that need no photo look are drawn in code as one HTML file (Canvas 2D or inline SVG), rendered with headless Chrome, and reviewed by eye.
 
 > Unofficial community skill. Not affiliated with or endorsed by Anthropic, OpenAI or Black Forest Labs.
 
@@ -8,6 +11,7 @@
 
 ## Before you install
 
+- **Code route:** needs only Chrome or Chromium and python3 (standard library); it downloads nothing. Tested on macOS only. The rest of this list is about the photo route.
 - **Apple Silicon macOS only.** On any other machine the scripts stop and say so; they never fall back to an online image service.
 - **About 8 GB on first setup:** weights 4.3 GB, Python runtime 1.1 GB, uv cache about 2.6 GB (removable afterwards with `uv cache clean`). Nothing downloads until you run `setup.sh` yourself; the skill tells the agent to ask you first.
 - **Weights:** [FLUX.2 klein 4B, 4-bit MLX build](https://huggingface.co/mlx-community/FLUX.2-Klein-4B-4bit) (Apache-2.0). `setup.sh` pins the repository revision and checks the SHA-256 of every weight file against [`reference/weights.json`](skills/page-imagery/reference/weights.json); it also pins `mflux==0.24.0`. Python transitive dependencies are not locked.
@@ -52,6 +56,20 @@ python3 -B <skill-dir>/scripts/check.py <page-dir>                  # OCR gate, 
 ```
 
 Each image takes about 11–30 s on an M3 Max. Shop names, prices and logos go into HTML/CSS on top of the photo, not into the model.
+
+## Code-drawn covers
+
+```bash
+python3 -B <skill-dir>/scripts/render_code.py cover.html 1800 766 cover.png --square cover-square.png
+```
+
+The script renders the file twice with headless Chrome at device scale 1, compares the two images pixel by pixel and checks the size; `--square` also saves the centered square crop. Exit 0 = pass, 1 = wrong size or the two renders differ, 2 = tool or input error. Set `PAGE_IMAGERY_CHROME` to choose the browser binary; otherwise it looks in the default macOS locations and then on `PATH`.
+
+- **File rules:** one HTML file, plain JS, no external scripts, stylesheets, fonts or images; system fonts only; a fixed-seed random generator, with no `Math.random`, `Date`, animations or timers. Title line breaks are written in code, not left to automatic wrapping.
+- **Size presets:** WeChat article cover 1800×766 (2.35:1) with the title and subject inside the central 766×766 square; OG image 1200×630; X card 1200×675.
+- **Example:** [`examples/code-cover.html`](skills/page-imagery/examples/code-cover.html).
+
+A passing script only proves the image is stable, not that it is right. In one test of 3 cover directions, the agent's own review passed all three, yet a later look at the images found two problems in one of them: a title line break that split a phrase, and a main graphic that looked like a growth chart, unrelated to the topic. So the agent draws 2–3 directions, revises each at most 3 rounds, and you pick. Identical renders hold for the same machine and Chrome version; fonts and anti-aliasing may differ elsewhere.
 
 ## Limits
 

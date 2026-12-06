@@ -1,6 +1,9 @@
 # page-imagery-skill
 
-**给落地页配本机生成、不带乱码字的照片——面向 Claude Code / Codex 的 Agent Skill。** 在页面里标好图片位，把提示词写进 `slots.json`，本 Skill 在你自己的 Mac 上用 FLUX.2 klein 出全部照片，再让每张图过三道闸门（OCR、多模态模型、人工确认），不让乱码字和假 Logo 上线。
+**给落地页和文章配图，本机出图、不带乱码字——面向 Claude Code / Codex 的 Agent Skill。** 两条路线：
+
+- **照片：** 在页面里标好图片位，把提示词写进 `slots.json`，本 Skill 在你自己的 Mac 上用 FLUX.2 klein 出全部照片，再让每张图过三道闸门（OCR、多模态模型、人工确认），不让乱码字和假 Logo 上线。
+- **代码画：** 封面、分享卡、OG 图、题图这类不需要照片感的画面，用单个 HTML 文件（Canvas 2D 或内联 SVG）纯代码画，无头 Chrome 截图，再人工看图。
 
 > 非官方社区 Skill，与 Anthropic、OpenAI、Black Forest Labs 无隶属或背书关系。
 
@@ -8,6 +11,7 @@
 
 ## 安装前先看
 
+- **代码画：** 只要 Chrome 或 Chromium 和 python3（标准库），不下载任何东西；实测只在 macOS 上跑过。下面几条只针对照片路线。
 - **只支持 Apple Silicon macOS。** 其他机器上脚本直接说明不支持并停下，不会改用在线生图服务。
 - **首装约 8 GB 磁盘：** 权重 4.3 GB、Python 运行环境 1.1 GB、uv 缓存约 2.6 GB（事后可 `uv cache clean`）。你自己运行 `setup.sh` 之前不会下载任何东西；Skill 要求 Agent 先征得你同意。
 - **权重：** [FLUX.2 klein 4B 的 4-bit MLX 版](https://huggingface.co/mlx-community/FLUX.2-Klein-4B-4bit)（Apache-2.0）。`setup.sh` 钉死仓库 revision，并按 [`reference/weights.json`](skills/page-imagery/reference/weights.json) 逐个校验权重文件 SHA-256；`mflux` 钉 `0.24.0`，Python 传递依赖不锁。
@@ -52,6 +56,20 @@ python3 -B <skill-dir>/scripts/check.py <页面目录>                   # OCR �
 ```
 
 M3 Max 上单张约 11–30 秒。店名、价格、Logo 用 HTML/CSS 叠在照片上，不交给模型画。
+
+## 代码画封面
+
+```bash
+python3 -B <skill-dir>/scripts/render_code.py cover.html 1800 766 cover.png --square cover-square.png
+```
+
+脚本用无头 Chrome（缩放固定为 1）把同一文件截图两次，逐像素比较并核对尺寸；`--square` 另存中央正方形。退出码 0 为合格，1 为尺寸不对或两次不一致，2 为工具或输入错误。可用 `PAGE_IMAGERY_CHROME` 指定浏览器可执行文件，否则先找 macOS 默认安装位置，再找 `PATH`。
+
+- **文件约束：** 单个 HTML 文件、原生 JS，不引外部脚本、样式、字体和图片；只用系统字体；随机数用固定种子，不用 `Math.random`、`Date`、动画和定时器。标题断行在代码里写死，不交给自动折行。
+- **尺寸预设：** 公众号封面 1800×766（2.35:1），标题和主体放进中央 766×766；OG 图 1200×630；X 卡片 1200×675。
+- **示例：** [`examples/code-cover.html`](skills/page-imagery/examples/code-cover.html)。
+
+脚本通过只说明画面稳定，不说明画面对。一次 3 方案的封面实测里，出图的 Agent 自查 3 个全过，事后看图却在其中一个方向发现两处问题：标题断行把词组拆到两行，主图形看着像增长曲线、和主题无关。所以 Agent 先出 2–3 个方向，每个最多改 3 轮，最后由你挑。两次一致只对同一台机器、同一 Chrome 版本成立，换机器字体和抗锯齿可能不同。
 
 ## 边界
 
