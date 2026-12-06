@@ -10,7 +10,7 @@
 - **About 8 GB on first setup:** weights 4.3 GB, Python runtime 1.1 GB, uv cache about 2.6 GB (removable afterwards with `uv cache clean`). Nothing downloads until you run `setup.sh` yourself; the skill tells the agent to ask you first.
 - **Weights:** [FLUX.2 klein 4B, 4-bit MLX build](https://huggingface.co/mlx-community/FLUX.2-Klein-4B-4bit) (Apache-2.0). `setup.sh` pins the repository revision and checks the SHA-256 of every weight file against [`reference/weights.json`](skills/page-imagery/reference/weights.json); it also pins `mflux==0.24.0`. Python transitive dependencies are not locked.
 - **Needs:** [uv](https://docs.astral.sh/uv/) for the runtime, and Xcode Command Line Tools (`swiftc`) for the first OCR run.
-- **Language:** `SKILL.md` and the script messages are written in Chinese. Agents follow it fine; prompts for the image model are in English.
+- **Language:** `SKILL.md` and the script messages are written in Chinese; prompts for the image model are in English.
 
 ## Three gates
 
