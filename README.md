@@ -2,6 +2,8 @@
 
 **Local, text-safe photos for landing pages — an agent skill for Claude Code / Codex.** Mark image slots in your page, list prompts in `slots.json`, and the skill generates every photo on your own Mac with FLUX.2 klein, then runs each image through three gates (OCR, a vision-model check, and human review) so garbled text and fake logos do not ship.
 
+> Unofficial community skill. Not affiliated with or endorsed by Anthropic, OpenAI or Black Forest Labs.
+
 [中文说明](README.zh-CN.md) · [Skill](skills/page-imagery/SKILL.md) · [Test evidence](skills/page-imagery/reference/evidence.md)
 
 ## Before you install
@@ -18,7 +20,7 @@
 2. **Vision-model check:** each original image is shown to a model that can see images, asking only whether any object carries letters, digits or pseudo-glyphs. Strict by design: a false alarm costs one re-roll, a miss ships.
 3. **Human review:** you see every image with the first two verdicts and pick the ones to redo. With [inline-brief](https://github.com/jieyuexing/inline-brief-skill) installed this is an `<ib-picker>` board; otherwise the agent shows the images directly.
 
-In the author's tests the prompt rules mattered more than any gate: writing "no text" changes nothing (0/15 clean), a blank sign stays mostly garbled (1/15 clean), while one large sign line written as `the sign board reads "..."` came out right 3/3. See [evidence](skills/page-imagery/reference/evidence.md).
+In our tests the prompt rules mattered more than any gate. Adding "no legible text, no logos" changed nothing (0/15 whole images clean). Describing the sign or board itself as blank mostly worked for that object, but other props in the frame still picked up text (1/15 whole images clean). One large line written as `the sign board reads "..."` spelled the sign right 3/3, though a sidewalk stand in the same frames still carried garbled text. See [evidence](skills/page-imagery/reference/evidence.md).
 
 ## Install
 
@@ -31,7 +33,7 @@ That uses the [`npx skills`](https://github.com/vercel-labs/skills) CLI. Or copy
 - Claude Code: `.claude/skills/page-imagery/` or `~/.claude/skills/page-imagery/`
 - Codex: `.agents/skills/page-imagery/` in the project (`agents/openai.yaml` carries the Codex display name)
 
-Start a new agent session afterwards. The first time it needs to generate, the agent will explain the 8 GB setup and wait for your go-ahead before running `bash skills/page-imagery/scripts/setup.sh` (or `--from <dir>` to import weights you already downloaded). Everything is installed under `~/.cache/page-imagery` (override with `PAGE_IMAGERY_HOME`).
+Start a new agent session afterwards. The first time it needs to generate, the agent will explain the 8 GB setup and wait for your go-ahead before running `bash <skill-dir>/scripts/setup.sh` (or `--from <dir>` to import weights you already downloaded). Everything is installed under `~/.cache/page-imagery` (override with `PAGE_IMAGERY_HOME`).
 
 ## How it works
 
@@ -49,7 +51,7 @@ bash <skill-dir>/scripts/fill.sh <page-dir> --slot hero --reseed    # redo one w
 python3 -B <skill-dir>/scripts/check.py <page-dir>                  # OCR gate, exit 0 = all pass
 ```
 
-Each image takes about 10–30 s on an M3 Max. Shop names, prices and logos go into HTML/CSS on top of the photo, not into the model.
+Each image takes about 11–30 s on an M3 Max. Shop names, prices and logos go into HTML/CSS on top of the photo, not into the model.
 
 ## Limits
 

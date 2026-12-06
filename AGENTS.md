@@ -39,7 +39,7 @@ skills/page-imagery/   SKILL.md, agents/openai.yaml, reference/ (evidence.md, we
 
 - Syntax checks: `bash -n skills/page-imagery/scripts/*.sh` and `python3 -B -m py_compile skills/page-imagery/scripts/*.py`.
 - Gate check on a real page: `python3 -B skills/page-imagery/scripts/check.py <page-dir>`.
-- Changing the model or weights: update `reference/weights.json` (revision, size and sha256 of every file) and the sizes quoted in `SKILL.md` and both READMEs together.
+- Changing the model or weights: update `reference/weights.json` (revision, size and sha256 of every file) and the sizes quoted in `SKILL.md`, `scripts/fill.sh`, this file and both READMEs together.
 - Release: bump `metadata.version` in `SKILL.md` and tag `vX.Y.Z`.
 
 ## 中文摘要

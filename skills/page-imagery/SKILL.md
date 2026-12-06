@@ -1,13 +1,13 @@
 ---
 name: page-imagery
-description: 做落地页、展示页并要用本机模型生成配套照片，或给已有页面的占位图生成、替换、重做照片时使用：按图片位清单在本机用 FLUX.2 klein 出图，带避免画面出字的提示词规则、文字与品牌兜底和 OCR、多模态、人工三道闸门。图解与流程图用 inline-brief，外部网页录屏归档用 web-reference-archive，用户已有现成照片或只做纯工具界面时不触发。
+description: 做落地页、展示页并要用本机模型生成配套照片，或给已有页面的占位图生成、替换、重做照片时使用：按图片位清单在本机用 FLUX.2 klein 出图，带避免画面出字的提示词规则、文字与品牌兜底和 OCR、多模态、人工三道闸门。画图解与流程图、录屏归档外部网页、用户已有现成照片或只做纯工具界面时不触发。
 metadata:
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # 页面配图（page-imagery）
 
-本 Skill 只负责“图片位 → 合适的照片”。页面本身可由任何方式做出；若装了 `impeccable` 并与它同用（可选），让它走 code-led 路线（不用它的生图与 comp 环节），图片按下面的合同留成图片位，再回到本 Skill 出图。实测依据见 `reference/evidence.md`。
+本 Skill 只负责“图片位 → 合适的照片”。页面本身可由任何方式做出；若同时使用前端设计 Skill `impeccable`（pbakaus/impeccable，可选），让它走 code-led 路线（不用它的生图与 comp 环节）；其他自带配图步骤的设计 Skill 同理跳过它们的配图，图片按下面的合同留成图片位，再回到本 Skill 出图。实测依据见 `reference/evidence.md`。
 
 下文 `<skill-base-dir>` 指本 `SKILL.md` 所在的绝对目录（按运行时报告的路径解析）；命令一律写成 `"<skill-base-dir>/scripts/..."`，cwd 保持在用户项目。
 
@@ -52,17 +52,17 @@ bash "<skill-base-dir>/scripts/fill.sh" <页面目录> --slot hero --slot cafe -
 - 不是 Apple Silicon macOS：直接说明本机不支持本地出图，停下。
 - 是 Apple Silicon 但没装好：说明需要约 8 GB 磁盘（权重 4.3 GB、运行环境 1.1 GB、uv 缓存约 2.6 GB，事后可 `uv cache clean`），先向用户说明磁盘与下载占用并取得同意后再跑 `bash "<skill-base-dir>/scripts/setup.sh"`（或 `--from <已下载的权重目录>` 从本地导入）；安装钉死 `mflux==0.24.0` 与权重 revision，并逐个校验权重文件哈希（Python 传递依赖不锁）。不要自动下载。
 
-单张通常 10–30 秒；一次调用只加载一次模型，所以重做多张时把 `--slot` 写在同一次调用里。
+单张通常 11–30 秒；一次调用只加载一次模型，所以重做多张时把 `--slot` 写在同一次调用里。
 
 ## 三道闸门（每张图都过）
 
 1. **OCR**：`python3 -B "<skill-base-dir>/scripts/check.py" <页面目录>` 用 macOS Vision 识别（首跑需 `swiftc`，编译到缓存目录）。没有 `expect_text` 的图读出任何字即不合格；有 `expect_text` 的图读出的字必须恰好拼成它，多一个、少一个都不合格。OCR 抓不到糊字，读出 0 不等于干净。
 2. **多模态预筛**：把每张原图单张、原尺寸交给能看图的模型（可交给子 Agent），只问：“原图上除了 `expect_text` 那句以外，任何物件上有没有字母、数字或成片的伪字形？”回答有就不合格。宁严勿松：误报只多一次重做，漏判会上线。
-3. **人工确认**：装了 inline-brief（jieyuexing/inline-brief-skill）就用它的 `<ib-picker>` 把全部图片连同前两道的结论给用户过目，用户勾选要重做的；没装就直接把图连同结论给用户看。picker 有整页 6 MiB 的图片上限，所以放 `check.py --previews <简报目录>` 生成的预览图（900 宽 JPEG），每项附原图绝对路径供放大核对。图片位少于 2 个时直接把图给用户看。
+3. **人工确认**：装了 inline-brief（jieyuexing/inline-brief-skill）就用它的 `<ib-picker>` 把全部图片连同前两道的结论给用户过目，用户勾选要重做的；没装就直接把图连同结论给用户看。picker 有整页 6 MiB 的图片上限，所以放 `check.py --previews <预览目录>`（放在 picker 源码同目录） 生成的预览图（900 宽 JPEG），每项附原图绝对路径供放大核对。图片位少于 2 个时直接把图给用户看。
 
 前两道不合格的图用 `--reseed` 重做后从第 1 道重新过，最多 3 轮；3 轮仍不合格就删掉提示词里的带字物件再做一轮，再不行就带着不合格标记交给第 3 道由用户定。
 
 ## 边界
 
-- 只在装好权重的 Apple Silicon Mac 上出图，不调用在线生图服务；用户点名要在线出图时另行确认通道与额度。
+- 只在装好权重的 Apple Silicon Mac 上出图，不自行改用在线生图服务；用户明确要改用在线服务时，那不属于本 Skill 的流程，由用户自己决定用哪家。
 - 不生成真实名人或特定真人的肖像，不生成他人品牌或冒充真实店铺的照片。
