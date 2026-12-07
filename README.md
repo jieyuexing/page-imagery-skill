@@ -1,13 +1,17 @@
 # page-imagery-skill
 
-**Local, text-safe images for landing pages and articles — an agent skill for Claude Code / Codex.** Two routes:
+**Local, text-safe covers, OG cards, and landing-page photos — an agent skill for Claude Code & Codex.** Two routes in one skill:
 
-- **Photos:** mark image slots in your page, list prompts in `slots.json`, and the skill generates every photo on your own Mac with FLUX.2 klein, then runs each image through three gates (OCR, a vision-model check, and human review) so garbled text and fake logos do not ship.
-- **Code-drawn images:** covers, share cards, OG images and header images that need no photo look are drawn in code as one HTML file (Canvas 2D or inline SVG), rendered with headless Chrome, and reviewed by eye.
+1. **Code-drawn covers & share cards (zero downloads, works right away):** covers, OG images, X cards and article headers are drawn in one self-contained HTML file (Canvas 2D or inline SVG), rendered twice by headless Chrome with pixel-level determinism verification, and reviewed by eye. Needs only Chrome/Chromium + Python 3 standard library.
+2. **Local photos (optional, Apple Silicon macOS):** mark image slots in your page, list prompts in `slots.json`, generate photos locally with FLUX.2 klein 4B (~8 GB opt-in setup), and run each image through three gates (OCR, vision-model check, human review) so garbled text and fake logos never ship.
 
 > Unofficial community skill. Not affiliated with or endorsed by Anthropic, OpenAI or Black Forest Labs.
 
 [中文说明](README.zh-CN.md) · [Skill](skills/page-imagery/SKILL.md) · [Test evidence](skills/page-imagery/reference/evidence.md)
+
+![Code-drawn 1800x766 article cover rendered deterministically by scripts/render_code.py from skills/page-imagery/examples/code-cover.html](docs/images/code-cover-demo.png)
+
+<sub>Rendered directly from [`skills/page-imagery/examples/code-cover.html`](skills/page-imagery/examples/code-cover.html) using `render_code.py` (1800×766 + 766×766 center square crop, zero external assets, pixel-identical across two headless Chrome passes).</sub>
 
 ## Before you install
 

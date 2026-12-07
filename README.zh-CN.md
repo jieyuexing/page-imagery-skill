@@ -1,13 +1,17 @@
 # page-imagery-skill
 
-**给落地页和文章配图，本机出图、不带乱码字——面向 Claude Code / Codex 的 Agent Skill。** 两条路线：
+**给文章和落地页本机出图、拒绝乱码字——面向 Claude Code / Codex 的 Agent Skill。** 一套 Skill 两条路线：
 
-- **照片：** 在页面里标好图片位，把提示词写进 `slots.json`，本 Skill 在你自己的 Mac 上用 FLUX.2 klein 出全部照片，再让每张图过三道闸门（OCR、多模态模型、人工确认），不让乱码字和假 Logo 上线。
-- **代码画：** 封面、分享卡、OG 图、题图这类不需要照片感的画面，用单个 HTML 文件（Canvas 2D 或内联 SVG）纯代码画，无头 Chrome 截图，再人工看图。
+1. **代码画封面 / OG 图 / 分享卡（零下载，装完就能用）：** 封面、题图、分享卡用单个自包含 HTML 文件（Canvas 2D 或内联 SVG）纯代码绘制，无头 Chrome 连续渲染两次逐像素核对稳定性，再人工看图。只需 Chrome/Chromium + Python 3 标准库，不下载任何权重。
+2. **本机出照片（可选，仅 Apple Silicon macOS）：** 在页面标好图片位并把提示词写进 `slots.json`，用本机 FLUX.2 klein 4B 生成（需确认后下载约 8 GB），再过三道闸门（OCR、多模态模型、人工确认），不让乱码字和假 Logo 上线。
 
 > 非官方社区 Skill，与 Anthropic、OpenAI、Black Forest Labs 无隶属或背书关系。
 
 [English](README.md) · [Skill](skills/page-imagery/SKILL.md) · [实测依据](skills/page-imagery/reference/evidence.md)
+
+![由 scripts/render_code.py 从 examples/code-cover.html 零下载渲染出的 1800x766 封面样例](docs/images/code-cover-demo.png)
+
+<sub>由 [`skills/page-imagery/examples/code-cover.html`](skills/page-imagery/examples/code-cover.html) 经 `render_code.py` 直接渲染（1800×766 宽幅 + 766×766 中央正方形，零外链资源，两次无头 Chrome 渲染逐像素一致）。</sub>
 
 ## 安装前先看
 
